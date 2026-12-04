@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursed Barrel</title>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#0f2a2e;--lamp:#f2b134;--rum:#c4412b;--parch:#efe2c0;--wood:#6b4426}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--sea);color:var(--parch);font-family:system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;pointer-events:none}
+.ui *{pointer-events:auto}
+#top{top:12px;left:14px}
+h1{font:400 2rem 'Pirata One',serif;margin:0;color:var(--lamp);letter-spacing:.02em}
+#info{font-size:.85rem;opacity:.8;margin-top:2px}
+#crew{top:12px;right:12px;display:flex;flex-direction:column;gap:4px;max-width:44vw}
+.pl{display:flex;align-items:center;gap:8px;background:#0f2a2ecc;border:1px solid #efe2c022;border-radius:8px;padding:5px 10px;font-size:.9rem}
+.pl i{width:12px;height:12px;border-radius:50%;flex:none}
+.pl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl b{font-weight:400;font-size:.72rem;color:var(--lamp)}
+.pl.turn{border-color:var(--lamp);box-shadow:0 0 12px #f2b13466}
+.pl.dead{opacity:.4;text-decoration:line-through}
+#bottom{left:0;right:0;bottom:16px;text-align:center;padding:0 12px}
+#msg{font:400 1.7rem 'Pirata One',serif;text-shadow:0 2px 6px #000}
+#log{font-size:.9rem;opacity:.85;min-height:1.3em;margin:2px 0 10px}
+button,input{font:inherit;border-radius:8px;border:2px solid var(--lamp);padding:9px 16px}
+button{background:var(--lamp);color:#2b1a08;font-weight:700;cursor:pointer;margin:0 4px}
+button.alt{background:transparent;color:var(--lamp)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--parch);outline-offset:2px}
+button[hidden]{display:none}
+#join{inset:0;display:flex;align-items:center;justify-content:center;background:#0f2a2ee6;z-index:5}
+#join div{background:#1b3d42;padding:26px;border-radius:14px;border:2px solid var(--wood);display:flex;flex-direction:column;gap:12px;width:min(92vw,340px)}
+#join h2{font:400 1.9rem 'Pirata One',serif;margin:0;color:var(--lamp)}
+#join p{margin:0;font-size:.9rem;opacity:.85}
+input{background:#0f2a2e;color:var(--parch);border-color:var(--wood)}
+#toast{top:70px;left:50%;transform:translateX(-50%);background:var(--rum);padding:8px 16px;border-radius:8px;font-size:.95rem;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+@media(max-width:600px){#msg{font-size:1.3rem}h1{font-size:1.5rem}.pl{font-size:.8rem;padding:3px 8px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="top" class="ui"><h1>Cursed Barrel</h1><div id="info"></div><button class="alt" id="invite" style="margin:6px 0 0;padding:4px 10px;font-size:.8rem">Copy invite link</button></div>
+<div id="crew" class="ui"></div>
+<div id="toast" class="ui"></div>
+<div id="bottom" class="ui">
+  <div id="msg"></div><div id="log"></div>
+  <button id="pass" hidden>Pass the sword</button>
+  <button id="start" hidden>Start the game</button>
+  <button id="again" hidden>Back to lobby</button>
+</div>
+<div id="join" class="ui"><div>
+  <h2>Cursed Barrel</h2>
+  <p>Take turns stabbing swords into the barrel. Wake the pirate and you walk the plank. Last pirate aboard wins.</p>
+  <input id="name" maxlength="14" placeholder="Your pirate name" autocomplete="off">
+  <button id="go">Board the ship</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {joinRoom, selfId} from 'https://cdn.jsdelivr.net/npm/trystero@0.21.5/+esm';
+
+const N=20, MAXP=10, TURN_MS=25000;
+const COLORS=['#e6453a','#3a86e6','#43c463','#f2b134','#b266e6','#2fd4c8','#ff7ab8','#9aa0a6','#ff8a2b','#c9e63a'];
+const $=id=>document.getElementById(id);
+
+/* ---------- room / role ---------- */
+const hp=new URLSearchParams(location.hash.slice(1));
+let code=hp.get('room');
+let isHost=!code||sessionStorage.getItem('cb-host')===code;
+if(!code){code=Math.random().toString(36).slice(2,6).toUpperCase();sessionStorage.setItem('cb-host',code);location.hash='room='+code;}
+$('info').textContent='Room '+code+(isHost?' (you are the host)':'');
+
+const room=joinRoom({appId:'cursed-barrel-3d-v1'},code);
+const [send,get]=room.makeAction('m');
+
+let G=isHost?{phase:'lobby',players:[],turn:null,slots:Array(N).fill(0),round:0,traps:1,log:'',winner:null,deadline:0,lock:0,evt:null}:null;
+let secret=[],evtN=0,hostId=isHost?selfId:null,name='',refused=false,lastEvt=0,prevCount=0;
+
+/* ---------- host logic ---------- */
+const cur=()=>G.players.find(p=>p.id===G.turn);
+const alive=()=>G.players.filter(p=>p.alive);
+function nextAlive(id){const ps=G.players,i=ps.findIndex(x=>x.id===id);for(let k=1;k<=ps.length;k++){const q=ps[(i+k)%ps.length];if(q.alive)return q.id}return id}
+function next(){G.turn=nextAlive(G.turn);G.deadline=Date.now()+TURN_MS}
+function newBarrel(){const a=alive().length;G.traps=a<=3?2:1;secret=[];while(secret.length<G.traps){const r=Math.floor(Math.random()*N);if(!secret.includes(r))secret.push(r)}G.slots=Array(N).fill(0);G.deadline=Date.now()+TURN_MS+2800}
+function checkEnd(){const a=alive();if(a.length<=1){G.phase='over';G.winner=a[0]?a[0].id:null;G.log='Fresh barrel, fresh start.';return true}return false}
+function bc(){if(isHost){send({t:'s',G});render(G)}}
+function stab(i){
+  const p=cur();
+  if(secret.includes(i)){
+    p.alive=false;G.slots[i]=-1;G.evt={n:++evtN,id:p.id};G.log=p.name+' woke the pirate and is out!';
+    if(!checkEnd()){G.round++;newBarrel();G.turn=nextAlive(p.id);G.lock=Date.now()+2800}
+  }else{G.slots[i]=p.c+1;G.log=p.name+' stabbed slot '+(i+1)+'. Safe... for now.';next()}
+  bc();
+}
+function handle(m,from){
+  if(!isHost)return;
+  const p=G.players.find(x=>x.id===from);
+  if(m.t==='hi'){
+    if(p)return bc();
+    if(G.phase!=='lobby'||G.players.length>=MAXP){send({t:'no',r:G.phase!=='lobby'?'Game already started.':'The ship is full (10 pirates).'},from);return}
+    const used=G.players.map(x=>x.c);let c=0;while(used.includes(c))c++;
+    G.players.push({id:from,name:String(m.name||'Pirate').slice(0,14),alive:true,pass:1,c});
+    return bc();
+  }
+  if(!p||G.phase!=='play'||G.turn!==from||Date.now()<G.lock||!p.alive)return;
+  if(m.t==='stab'&&Number.isInteger(m.i)&&m.i>=0&&m.i<N&&!G.slots[m.i])stab(m.i);
+  else if(m.t==='pass'&&p.pass>0){p.pass--;G.log=p.name+' passes the sword.';next();bc()}
+}
+function startGame(){
+  if(!isHost||G.players.length<2)return toast('Need at least 2 pirates.');
+  G.players.forEach(p=>{p.alive=true;p.pass=1});
+  G.phase='play';G.round=1;G.winner=null;G.evt=null;newBarrel();G.turn=G.players[0].id;G.lock=0;G.log='The pirate is hungry. Take turns stabbing.';bc();
+}
+function toLobby(){G.phase='lobby';G.slots=Array(N).fill(0);G.winner=null;G.log='';bc()}
+if(isHost)setInterval(()=>{
+  if(G.phase!=='play'||Date.now()<G.lock||Date.now()<G.deadline)return;
+  const free=G.slots.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(free.length)stab(free[Math.floor(Math.random()*free.length)]);
+},1000);
+
+/* ---------- networking ---------- */
+get((m,from)=>{
+  if(m.t==='s'&&!isHost){if(!hostId)hostId=from;if(from===hostId)render(m.G)}
+  else if(m.t==='no'){refused=true;toast(m.r)}
+  else handle(m,from);
+});
+room.onPeerJoin(()=>{if(isHost)bc();else if(name)send({t:'hi',name})});
+room.onPeerLeave(id=>{
+  if(!isHost){if(id===hostId)toast('The host left. Refresh to start a new room.');return}
+  const p=G.players.find(x=>x.id===id);if(!p)return;
+  if(G.phase==='lobby')G.players=G.players.filter(x=>x!==p);
+  else if(p.alive){p.alive=false;G.log=p.name+' abandoned ship.';if(!checkEnd()&&G.turn===id)next()}
+  bc();
+});
+setInterval(()=>{if(!isHost&&name&&!refused&&!(G&&G.players.some(p=>p.id===selfId)))send({t:'hi',name})},2000);
+const act=m=>isHost?handle(m,selfId):send(m);
+
+/* ---------- UI ---------- */
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3500)}
+function banner(){
+  const g=G;if(!g){$('msg').textContent='Finding the crew…';return}
+  let s;
+  if(g.phase==='lobby')s=g.players.length+'/'+MAXP+' pirates aboard. '+(isHost?'Start when everyone has joined.':'Waiting for the host to start.');
+  else if(g.phase==='over'){const w=g.players.find(p=>p.id===g.winner);s=w?w.name+' is the last pirate standing!':'Nobody survived.'}
+  else{const t=g.players.find(p=>p.id===g.turn);const left=Math.max(0,Math.ceil((g.deadline-Date.now())/1000));s=(g.turn===selfId?'Your turn: click a slot on the barrel.':(t?t.name:'…')+' is choosing…')+' ('+left+'s)'}
+  $('msg').textContent=s;$('log').textContent=g.phase==='lobby'?'':g.log;
+}
+setInterval(banner,500);
+function render(g){
+  G=g;const me=g.players.find(p=>p.id===selfId);
+  const crew=$('crew');crew.replaceChildren();
+  g.players.forEach(p=>{
+    const d=document.createElement('div');d.className='pl'+(p.alive?'':' dead')+(g.turn===p.id&&g.phase==='play'?' turn':'');
+    const i=document.createElement('i');i.style.background=COLORS[p.c];
+    const s=document.createElement('span');s.textContent=p.name+(p.id===selfId?' (you)':'');
+    const b=document.createElement('b');b.textContent=g.phase!=='lobby'&&p.alive&&p.pass?'1 pass':'';
+    d.append(i,s,b);crew.append(d);
+  });
+  const myTurn=g.phase==='play'&&g.turn===selfId&&me&&me.alive;
+  $('pass').hidden=!(myTurn&&me.pass>0);
+  $('start').hidden=!(isHost&&g.phase==='lobby');
+  $('again').hidden=!(isHost&&g.phase==='over');
+  if(g.phase!=='lobby')$('info').textContent='Room '+code+' · Round '+g.round+' · '+g.traps+' hidden trap'+(g.traps>1?'s':'');
+  syncScene(g);banner();
+}
+$('pass').onclick=()=>act({t:'pass'});
+$('start').onclick=startGame;
+$('again').onclick=toLobby;
+$('invite').onclick=async()=>{const u=location.origin+location.pathname+'#room='+code;try{await navigator.clipboard.writeText(u);toast('Invite link copied. Send it to your friends.')}catch{prompt('Copy this link:',u)}};
+function enter(){
+  name=($('name').value.trim()||'Pirate').slice(0,14);try{localStorage.setItem('cb-name',name)}catch{}
+  $('join').hidden=true;ac.resume&&ac.resume();
+  if(isHost)handle({t:'hi',name},selfId);else send({t:'hi',name});
+}
+try{$('name').value=localStorage.getItem('cb-name')||''}catch{}
+$('go').onclick=enter;$('name').onkeydown=e=>{if(e.key==='Enter')enter()};
+
+/* ---------- audio ---------- */
+const ac=new (window.AudioContext||window.webkitAudioContext)();
+function snd(f0,f1,d,type='square',v=.12){try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}}
+
+/* ---------- 3D scene ---------- */
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x0f2a2e);S.fog=new THREE.Fog(0x0f2a2e,12,28);
+const cam=new THREE.PerspectiveCamera(50,1,.1,60);
+S.add(new THREE.HemisphereLight(0x9fd3d8,0x3a2410,.9));
+const lamp=new THREE.PointLight(0xf2b134,110,22,2);lamp.position.set(0,6.5,0);lamp.castShadow=true;S.add(lamp);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.8,...o});
+function mk(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o}
+
+S.add(mk(new THREE.CylinderGeometry(10,10,.3,48),mat(0x4a2f1a),0,-.15,0));
+for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.3,r=6.5+(i%3);const s=.8+(i%4)*.25;S.add(mk(new THREE.BoxGeometry(s,s,s),mat(i%2?0x6b4426:0x57381d),Math.sin(a)*r,s/2,Math.cos(a)*r)).rotation.y=a}
+for(let i=0;i<4;i++){const a=i*1.7+1,r=8;S.add(mk(new THREE.CylinderGeometry(.5,.5,1,16),mat(0x7a4a26),Math.sin(a)*r,.5,Math.cos(a)*r))}
+S.add(mk(new THREE.SphereGeometry(.25,16,16),mat(0xffd27a,{emissive:0xf2b134,emissiveIntensity:2}),0,6.5,0).clone());
+const chain=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,6),mat(0x222222));chain.position.set(0,9.7,0);S.add(chain);
+
+const rr=y=>.95+.17*Math.sin(Math.PI*y/2);
+const prof=[];for(let y=0;y<=2.001;y+=.1)prof.push(new THREE.Vector2(rr(y),y));
+const barrel=new THREE.Mesh(new THREE.LatheGeometry(prof,40),mat(0x7a4a26,{side:THREE.DoubleSide}));barrel.castShadow=barrel.receiveShadow=true;S.add(barrel);
+const cap=mk(new THREE.CircleGeometry(.95,40),mat(0x5e3a1c),0,2,0);cap.rotation.x=-Math.PI/2;S.add(cap);
+[.2,.9,1.7].forEach(y=>{const h=mk(new THREE.TorusGeometry(rr(y)+.02,.05,8,48),mat(0x3a3a3a,{metalness:.6,roughness:.4}),0,y,0);h.rotation.x=Math.PI/2;S.add(h)});
+
+const slotMeshes=[],swords=[];
+for(let i=0;i<N;i++){
+  const row=i<10?0:1,y=row?1.3:.55,a=((i%10)+row*.5)/10*Math.PI*2,r=rr(y)+.01;
+  const sm=mk(new THREE.BoxGeometry(.5,.2,.14),mat(0x0a0502,{emissive:0x3b1f0c}),Math.sin(a)*r,y,Math.cos(a)*r);
+  sm.rotation.y=a;sm.userData.i=i;S.add(sm);slotMeshes.push(sm);
+  const g=new THREE.Group();g.position.copy(sm.position);g.rotation.y=a;g.visible=false;
+  const hilt=mat(0xffffff);
+  g.add(mk(new THREE.BoxGeometry(.07,.12,1.3),mat(0xc9d1d6,{metalness:.8,roughness:.3}),0,0,.55),
+         mk(new THREE.BoxGeometry(.45,.08,.1),mat(0xd9a520,{metalness:.7,roughness:.3}),0,0,1.2),
+         mk(new THREE.BoxGeometry(.1,.1,.4),hilt,0,0,1.45),mk(new THREE.SphereGeometry(.09),hilt,0,0,1.68));
+  g.userData.hilt=hilt;S.add(g);swords.push(g);
+}
+
+const pirate=new THREE.Group();pirate.position.set(0,2,0);S.add(pirate);
+function buildPirate(){
+  const skin=mat(0xf0c090),blk=mat(0x15110e),wht=mat(0xffffff);
+  pirate.add(mk(new THREE.CylinderGeometry(.42,.5,.7,20),mat(0xb33a2a),0,.35,0),
+    mk(new THREE.CylinderGeometry(.51,.51,.1,20),blk,0,.3,0),
+    mk(new THREE.SphereGeometry(.38,24,20),skin,0,1.05,0),
+    mk(new THREE.SphereGeometry(.3,16,12),mat(0x2a1a10),0,.82,.2).clone(),
+    mk(new THREE.CylinderGeometry(.55,.55,.06,24),blk,0,1.33,0),
+    mk(new THREE.CylinderGeometry(.3,.4,.28,24),blk,0,1.5,0),
+    mk(new THREE.SphereGeometry(.09),wht,-.14,1.1,.32),mk(new THREE.SphereGeometry(.09),wht,.14,1.1,.32),
+    mk(new THREE.SphereGeometry(.04),blk,-.14,1.1,.4),mk(new THREE.BoxGeometry(.22,.14,.05),blk,.14,1.12,.37),
+    mk(new THREE.SphereGeometry(.12),skin,-.62,.75,0),mk(new THREE.SphereGeometry(.12),skin,.62,.75,0),
+    mk(new THREE.BoxGeometry(.14,.14,.04),wht,0,1.52,.4));
+}
+buildPirate();
+// Optional: drop a pirate.glb next to index.html to replace the built-in pirate.
+new GLTFLoader().load('pirate.glb',gl=>{pirate.clear();gl.scene.traverse(o=>{o.castShadow=true});pirate.add(gl.scene)},undefined,()=>{});
+
+let fly=false,flyT=0;const vel=new THREE.Vector3();
+function launch(){fly=true;flyT=0;vel.set((Math.random()-.5)*4,9,(Math.random()-.5)*4);snd(500,60,.6,'sawtooth',.2);snd(160,40,.5,'square',.2)}
+function syncScene(g){
+  let c=0;
+  for(let i=0;i<N;i++){
+    const v=g.slots[i];swords[i].visible=v>0;if(v>0){swords[i].userData.hilt.color.set(COLORS[v-1]);c++}
+    slotMeshes[i].material.emissive.set(v<0?0xc4412b:0x3b1f0c);
+  }
+  if(c>prevCount)snd(220,80,.12);
+  prevCount=c;
+  if(g.evt&&g.evt.n>lastEvt){const first=lastEvt===0&&G&&g.players.length&&false;lastEvt=g.evt.n;launch();const v=g.players.find(p=>p.id===g.evt.id);if(v)toast(v.name+' woke the pirate! ARRR!')}
+}
+
+/* ---------- camera + picking ---------- */
+let th=.6,ph=1.05,dist=9,drag=false,moved=0,lx=0,ly=0;
+const cv=R.domElement;
+cv.addEventListener('pointerdown',e=>{drag=true;moved=0;lx=e.clientX;ly=e.clientY;ac.resume&&ac.resume()});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.006;ph=Math.min(1.45,Math.max(.3,ph-dy*.005))});
+addEventListener('pointerup',e=>{if(!drag)return;drag=false;if(moved<6&&e.target===cv)pick(e)});
+cv.addEventListener('wheel',e=>{dist=Math.min(14,Math.max(5,dist+e.deltaY*.005))},{passive:true});
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(e){
+  if(!G||G.phase!=='play'||G.turn!==selfId||Date.now()<G.lock)return;
+  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+  const h=ray.intersectObjects(slotMeshes)[0];if(!h)return;
+  const i=h.object.userData.i;if(G.slots[i])return;act({t:'stab',i});
+}
+function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+let last=performance.now();
+R.setAnimationLoop(now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!drag)th+=dt*.08;
+  cam.position.set(Math.sin(ph)*Math.sin(th)*dist,1.3+Math.cos(ph)*dist,Math.sin(ph)*Math.cos(th)*dist);cam.lookAt(0,1.3,0);
+  if(fly){
+    pirate.position.addScaledVector(vel,dt);vel.y-=16*dt;pirate.rotation.x+=9*dt;pirate.rotation.z+=6*dt;flyT+=dt;
+    if(flyT>1.8){fly=false;pirate.position.set(0,2,0);pirate.rotation.set(0,0,0);pirate.scale.setScalar(.01)}
+  }else{
+    const amp=prevCount/N*.06;pirate.position.x=Math.sin(now*.05)*amp;
+    pirate.scale.setScalar(THREE.MathUtils.lerp(pirate.scale.x,1,.12));
+  }
+  R.render(S,cam);
+});
+</script>
+</body>
+</html>
