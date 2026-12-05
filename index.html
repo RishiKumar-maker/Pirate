@@ -11,10 +11,10 @@
 html,body{margin:0;height:100%;background:var(--sea);color:var(--parch);font-family:system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .ui{position:fixed;pointer-events:none}
-.ui *{pointer-events:auto}
-#top{top:12px;left:14px}
-h1{font:400 2rem 'Pirata One',serif;margin:0;color:var(--lamp);letter-spacing:.02em}
-#info{font-size:.85rem;opacity:.8;margin-top:2px}
+.ui>*,.ui button{pointer-events:auto}
+#top{top:10px;left:10px;background:#0f2a2ecf;padding:6px 12px 8px;border-radius:12px}
+h1{font:400 2rem 'Pirata One',Georgia,serif;margin:0;color:var(--lamp)}
+#info{font-size:.85rem;opacity:.85;margin-top:2px}
 #crew{top:12px;right:12px;display:flex;flex-direction:column;gap:4px;max-width:44vw}
 .pl{display:flex;align-items:center;gap:8px;background:#0f2a2ecc;border:1px solid #efe2c022;border-radius:8px;padding:5px 10px;font-size:.9rem}
 .pl i{width:12px;height:12px;border-radius:50%;flex:none}
@@ -22,265 +22,588 @@ h1{font:400 2rem 'Pirata One',serif;margin:0;color:var(--lamp);letter-spacing:.0
 .pl b{font-weight:400;font-size:.72rem;color:var(--lamp)}
 .pl.turn{border-color:var(--lamp);box-shadow:0 0 12px #f2b13466}
 .pl.dead{opacity:.4;text-decoration:line-through}
-#bottom{left:0;right:0;bottom:16px;text-align:center;padding:0 12px}
-#msg{font:400 1.7rem 'Pirata One',serif;text-shadow:0 2px 6px #000}
-#log{font-size:.9rem;opacity:.85;min-height:1.3em;margin:2px 0 10px}
+#bottom{left:0;right:0;bottom:0;text-align:center;padding:36px 12px 14px;background:linear-gradient(to top,#0f2a2eee 55%,#0f2a2e00)}
+#msg{font:400 1.7rem 'Pirata One',Georgia,serif;text-shadow:0 2px 6px #000}
+#log{font-size:.9rem;min-height:1.3em;margin:2px 0 10px;text-shadow:0 1px 4px #000}
 button,input{font:inherit;border-radius:8px;border:2px solid var(--lamp);padding:9px 16px}
 button{background:var(--lamp);color:#2b1a08;font-weight:700;cursor:pointer;margin:0 4px}
 button.alt{background:transparent;color:var(--lamp)}
+button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--parch);outline-offset:2px}
-button[hidden]{display:none}
-#join{inset:0;display:flex;align-items:center;justify-content:center;background:#0f2a2ee6;z-index:5}
-#join div{background:#1b3d42;padding:26px;border-radius:14px;border:2px solid var(--wood);display:flex;flex-direction:column;gap:12px;width:min(92vw,340px)}
-#join h2{font:400 1.9rem 'Pirata One',serif;margin:0;color:var(--lamp)}
-#join p{margin:0;font-size:.9rem;opacity:.85}
-input{background:#0f2a2e;color:var(--parch);border-color:var(--wood)}
-#toast{top:70px;left:50%;transform:translateX(-50%);background:var(--rum);padding:8px 16px;border-radius:8px;font-size:.95rem;opacity:0;transition:opacity .3s}
+[hidden]{display:none!important}
+#join{inset:0;display:flex;align-items:center;justify-content:center;background:#0f2a2ef0;z-index:5;overflow:auto}
+#join>div{background:#1b3d42;padding:24px;border-radius:14px;border:2px solid var(--wood);display:flex;flex-direction:column;gap:10px;width:min(92vw,360px)}
+#join h2{font:400 2rem 'Pirata One',Georgia,serif;margin:0;color:var(--lamp)}
+#join p{margin:0;font-size:.9rem;opacity:.9}
+#join .or{text-align:center;opacity:.7;font-size:.85rem}
+#join button{margin:0}
+input{background:#0f2a2e;color:var(--parch);border-color:var(--wood);width:100%}
+#code{text-transform:uppercase;letter-spacing:.3em;text-align:center}
+#err{color:#ff9a86;min-height:1.2em}
+#toast{top:130px;left:50%;transform:translateX(-50%);background:var(--rum);padding:8px 16px;border-radius:8px;font-size:.95rem;opacity:0;transition:opacity .3s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+#bubble{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--parch);color:#2b1a08;padding:8px 16px;border-radius:14px;font:400 1.2rem 'Pirata One',Georgia,serif;max-width:min(70vw,420px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
+#bubble.on{opacity:1}
+#boomtxt{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:400 min(22vw,9rem) 'Pirata One',Georgia,serif;color:var(--rum);text-shadow:0 4px 0 #000,0 0 30px #f2b134;opacity:0;pointer-events:none;z-index:3}
+#boomtxt.on{animation:pop 1.1s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.3) rotate(-8deg)}15%{opacity:1;transform:scale(1.1) rotate(3deg)}70%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+#hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.card{width:108px;min-height:92px;margin:0;padding:0;border:2px solid var(--c);background:#f6ecd0;color:#2b1a08;border-radius:10px;display:flex;flex-direction:column;text-align:left;overflow:hidden;font-weight:400;transition:transform .15s}
+.card b{background:var(--c);color:#fff;padding:3px 6px;font-size:.8rem;text-shadow:0 1px 2px #0008}
+.card small{padding:4px 6px;font-size:.68rem;line-height:1.2}
+.card:disabled{opacity:.82}
+.card.sel{outline:3px solid var(--lamp);transform:translateY(-8px)}
+.card:not(:disabled):hover{transform:translateY(-4px)}
+.pl.tgt{cursor:pointer;border-color:var(--rum);box-shadow:0 0 12px #c4412baa}
+@media(max-width:600px){.card{width:86px;min-height:74px}.card small{font-size:.58rem}}
+@media(max-height:620px){.card{width:auto;min-height:0}.card b{padding:6px 10px}.card small{display:none}#bottom{padding-top:20px}#hand{margin-bottom:4px}#log{margin-bottom:6px}}
 @media(max-width:600px){#msg{font-size:1.3rem}h1{font-size:1.5rem}.pl{font-size:.8rem;padding:3px 8px}}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){#toast,#bubble{transition:none}#boomtxt{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="top" class="ui"><h1>Cursed Barrel</h1><div id="info"></div><button class="alt" id="invite" style="margin:6px 0 0;padding:4px 10px;font-size:.8rem">Copy invite link</button></div>
+<div id="top" class="ui"><h1>Cursed Barrel</h1><div id="info"></div><button class="alt" id="invite" hidden style="margin:6px 4px 0 0;padding:4px 10px;font-size:.8rem">Copy invite link</button><button class="alt" id="mute" style="margin:6px 0 0;padding:4px 10px;font-size:.8rem">Sound: on</button></div>
 <div id="crew" class="ui"></div>
 <div id="toast" class="ui"></div>
+<div id="bubble" role="status"></div>
+<div id="boomtxt" aria-hidden="true"></div>
 <div id="bottom" class="ui">
+  <div id="hand"></div>
   <div id="msg"></div><div id="log"></div>
   <button id="pass" hidden>Pass the sword</button>
+  <button id="taunt" class="alt" hidden>Taunt!</button>
+  <button id="addbot" class="alt" hidden>+ Bot</button>
+  <button id="map" class="alt" hidden>Map: Tavern</button>
   <button id="start" hidden>Start the game</button>
   <button id="again" hidden>Back to lobby</button>
 </div>
 <div id="join" class="ui"><div>
   <h2>Cursed Barrel</h2>
-  <p>Take turns stabbing swords into the barrel. Wake the pirate and you walk the plank. Last pirate aboard wins.</p>
-  <input id="name" maxlength="14" placeholder="Your pirate name" autocomplete="off">
-  <button id="go">Board the ship</button>
+  <p>Take turns stabbing swords into the barrel. Wake the pirate and you walk the plank. Last pirate aboard wins. Up to 10 players.</p>
+  <input id="name" maxlength="14" placeholder="Your pirate name" autocomplete="off" aria-label="Your pirate name">
+  <button id="create">Create a room</button>
+  <button id="solo" class="alt">Play solo vs bots (test mode)</button>
+  <div class="or">or join your friends</div>
+  <input id="code" maxlength="4" placeholder="ROOM" autocomplete="off" aria-label="Room code">
+  <button id="joinbtn" class="alt">Join room</button>
+  <div id="err" role="alert"></div>
+  <p style="font-size:.7rem;opacity:.65">Models: Quaternius (CC0) · Barrel by Poly by Google (CC-BY) · Cozy Tavern by Nick Slough</p>
 </div></div>
 
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {joinRoom, selfId} from 'https://cdn.jsdelivr.net/npm/trystero@0.21.5/+esm';
-
-const N=20, MAXP=10, TURN_MS=25000;
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+const N=20, MAXP=10, TURN_MS=25000, PFX='cursedbarrel-';
 const COLORS=['#e6453a','#3a86e6','#43c463','#f2b134','#b266e6','#2fd4c8','#ff7ab8','#9aa0a6','#ff8a2b','#c9e63a'];
 const $=id=>document.getElementById(id);
 
-/* ---------- room / role ---------- */
-const hp=new URLSearchParams(location.hash.slice(1));
-let code=hp.get('room');
-let isHost=!code||sessionStorage.getItem('cb-host')===code;
-if(!code){code=Math.random().toString(36).slice(2,6).toUpperCase();sessionStorage.setItem('cb-host',code);location.hash='room='+code;}
-$('info').textContent='Room '+code+(isHost?' (you are the host)':'');
+/* ---------- state ---------- */
+let isHost=false,code='',name='',selfId='',peer=null,hostConn=null,G=null;
+const conns={};            // host only: peerId -> DataConnection
+let secret=[],evtN=0,lastEvt=-1,prevCount=0,busy=false,muted=false,lastSay=0,firstRender=true,prevTurn=null,prevPhase=null,pending=null,marks={},marksRound=-1;
 
-const room=joinRoom({appId:'cursed-barrel-3d-v1'},code);
-const [send,get]=room.makeAction('m');
-
-let G=isHost?{phase:'lobby',players:[],turn:null,slots:Array(N).fill(0),round:0,traps:1,log:'',winner:null,deadline:0,lock:0,evt:null}:null;
-let secret=[],evtN=0,hostId=isHost?selfId:null,name='',refused=false,lastEvt=0,prevCount=0;
-
-/* ---------- host logic ---------- */
+/* ---------- host game logic ---------- */
+const CARDS={
+ spy:{n:'Spyglass',c:'#3a86e6',d:'Peek at one empty slot: is it cursed?',t:'slot',w:3},
+ shuffle:{n:'Cursed Shuffle',c:'#b266e6',d:'Re-hide the traps. Old peeks go stale!',t:null,w:2},
+ reverse:{n:'About Face',c:'#f2b134',d:'Reverse the turn order.',t:null,w:2},
+ double:{n:'Double Trouble',c:'#e6453a',d:'Target must stab TWICE on their turn.',t:'player',w:2},
+ potato:{n:'Hot Potato',c:'#ff8a2b',d:'Skip your stab. Target stabs right now!',t:'player',w:2},
+ shield:{n:'Lucky Hat',c:'#43c463',d:'Survive the next pirate pop.',t:null,w:2},
+ steal:{n:'Sticky Fingers',c:'#2fd4c8',d:'Steal a random card from target.',t:'player',w:2}
+};
+const DECK=Object.keys(CARDS).flatMap(k=>Array(CARDS[k].w).fill(k)),HANDMAX=5;
+const QUIPS={
+ safe:["Ooh, that tickled!","Is that all ye got?","A bit to the left!","Mmm, sword-flavored.","Careful with the pointy bits!","I'm a pirate, not a pincushion!","Missed me, landlubber!"],
+ tense:["I can feel it comin'...","Me beard is sweatin'!","Someone's gonna regret this...","Don't. Look. At. Me."],
+ boom:["MY HAT!!","I need a new career!","ARRRRRGH!","Ye woke the captain!","Tell me parrot I love him!","Barrel roll!"],
+ hat:["Blimey! That hat's cursed AND lucky!","Cheaters! All of ye!","The hat held! The HAT HELD!"],
+ start:["Pick a hole, any hole!","Poke me and pray, ye scallywags!","Who's feelin' lucky?"],
+ pass:["Cowardice noted.","Passin'? Shiver me timbers!","Too scared, eh?"],
+ card:["Dirty trick!","Tricksy, tricksy...","I love a cheater!","Ye sneaky bilge rat!"],
+ taunt:["Yer mother was a hamster!","Walk the plank, ye barnacle!","I've seen braver clams!","Is that a sword or a noodle?","Yo ho ho and a bottle of nope!","Yer sword fighting smells like cheese!"]
+};
+const BOTNAMES=["Cap'n Bubbles",'Salty Steve','One-Eyed Pete','Polly Cracker','Barnacle Bob','Soggy Sue','Rusty Hook','Mad Mabel','Peg-Leg Pat'];
+const pick1=a=>a[Math.floor(Math.random()*a.length)];
+let sayN=0,botDue=0,botN=0,solo=false,botMem={};
+const turnMs=()=>solo?60000:TURN_MS;
+const newG=()=>({phase:'lobby',map:'tavern',players:[],turn:null,slots:Array(N).fill(0),round:0,traps:1,log:'',winner:null,deadline:0,lock:0,evt:null,say:null,dir:1,shuf:0,left:1});
+const newPlayer=(id,name,c,bot)=>({id,name:String(name||'Pirate').slice(0,14),alive:true,pass:1,c,bot:!!bot,hand:[],hc:0,shield:false,dbl:false,played:false});
+const freeSlots=()=>G.slots.map((v,i)=>v?-1:i).filter(i=>i>=0);
+const freeColor=()=>{const u=G.players.map(x=>x.c);let c=0;while(u.includes(c))c++;return c};
+function say(text,sfx){G.say={n:++sayN,text,sfx}}
 const cur=()=>G.players.find(p=>p.id===G.turn);
 const alive=()=>G.players.filter(p=>p.alive);
-function nextAlive(id){const ps=G.players,i=ps.findIndex(x=>x.id===id);for(let k=1;k<=ps.length;k++){const q=ps[(i+k)%ps.length];if(q.alive)return q.id}return id}
-function next(){G.turn=nextAlive(G.turn);G.deadline=Date.now()+TURN_MS}
-function newBarrel(){const a=alive().length;G.traps=a<=3?2:1;secret=[];while(secret.length<G.traps){const r=Math.floor(Math.random()*N);if(!secret.includes(r))secret.push(r)}G.slots=Array(N).fill(0);G.deadline=Date.now()+TURN_MS+2800}
-function checkEnd(){const a=alive();if(a.length<=1){G.phase='over';G.winner=a[0]?a[0].id:null;G.log='Fresh barrel, fresh start.';return true}return false}
-function bc(){if(isHost){send({t:'s',G});render(G)}}
+function nextAlive(id){const ps=G.players,n=ps.length,i=ps.findIndex(x=>x.id===id);for(let k=1;k<=n;k++){const q=ps[(((i+k*G.dir)%n)+n)%n];if(q.alive)return q.id}return id}
+function draw(p){if(p.hand.length<HANDMAX)p.hand.push(pick1(DECK))}
+function beginTurn(id){G.turn=id;const p=cur();draw(p);p.played=false;G.left=p.dbl?2:1;p.dbl=false;G.deadline=Date.now()+turnMs();botDue=0}
+function next(){beginTurn(nextAlive(G.turn))}
+function newBarrel(){const a=alive().length;G.traps=a<=3?2:1;secret=[];while(secret.length<G.traps){const r=Math.floor(Math.random()*N);if(!secret.includes(r))secret.push(r)}G.slots=Array(N).fill(0);G.shuf=0;botMem={}}
+function checkEnd(){const a=alive();if(a.length<=1){G.phase='over';G.winner=a[0]?a[0].id:null;return true}return false}
+function view(id){return Object.assign({},G,{players:G.players.map(p=>Object.assign({},p,{hand:p.id===id?p.hand:null}))})}
+function bc(){if(!isHost)return;G.players.forEach(p=>p.hc=p.hand.length);for(const id in conns){const c=conns[id];if(c.open)c.send({t:'s',G:view(id)})}render(G)}
+function priv(id,o){
+  if(id===selfId)onPriv(o);
+  else if(id.startsWith('bot-')){if(o.slot!=null)(botMem[id]=botMem[id]||{})[o.slot]=o.cursed?'c':'s'}
+  else{const c=conns[id];if(c&&c.open)c.send(Object.assign({t:'priv'},o))}
+}
 function stab(i){
   const p=cur();
   if(secret.includes(i)){
-    p.alive=false;G.slots[i]=-1;G.evt={n:++evtN,id:p.id};G.log=p.name+' woke the pirate and is out!';
-    if(!checkEnd()){G.round++;newBarrel();G.turn=nextAlive(p.id);G.lock=Date.now()+2800}
-  }else{G.slots[i]=p.c+1;G.log=p.name+' stabbed slot '+(i+1)+'. Safe... for now.';next()}
+    G.slots[i]=-1;G.evt={n:++evtN,id:p.id,hat:p.shield};
+    if(p.shield){p.shield=false;G.log=p.name+"'s Lucky Hat saved them!";say(pick1(QUIPS.hat),'boom')}
+    else{p.alive=false;G.log=p.name+' woke the pirate and is out!';say(pick1(QUIPS.boom),'boom')}
+    if(checkEnd()){const w=G.players.find(x=>x.id===G.winner);G.log=p.name+' woke the pirate. '+(w?w.name+' wins!':'Nobody wins!')}
+    else{G.round++;newBarrel();beginTurn(nextAlive(p.id));G.deadline+=2800;G.lock=Date.now()+2800}
+  }else{
+    G.slots[i]=p.c+1;G.log=p.name+' stabbed slot '+(i+1)+'. Safe... for now.';
+    say(pick1(G.slots.filter(v=>v>0).length>=N-6?QUIPS.tense:QUIPS.safe),'stab');
+    if(--G.left>0){G.deadline=Date.now()+turnMs();G.log+=' One more stab!'}else next();
+  }
+  bc();
+}
+function playCard(p,m){
+  const k=m.id,cd=CARDS[k];
+  if(!cd||p.played||!p.hand.includes(k))return;
+  let tg=null;
+  if(cd.t==='player'){tg=G.players.find(x=>x.id===m.target&&x.alive&&x.id!==p.id);if(!tg||(k==='steal'&&!tg.hand.length))return}
+  if(cd.t==='slot'&&!(Number.isInteger(m.slot)&&m.slot>=0&&m.slot<N&&!G.slots[m.slot]))return;
+  p.hand.splice(p.hand.indexOf(k),1);p.played=true;
+  let txt=p.name+' plays '+cd.n;
+  if(k==='spy'){priv(p.id,{slot:m.slot,cursed:secret.includes(m.slot),shuf:G.shuf});txt+=' and peeks at slot '+(m.slot+1)}
+  else if(k==='shuffle'){const f=freeSlots();secret=[];while(secret.length<Math.min(G.traps,f.length)){const r=pick1(f);if(!secret.includes(r))secret.push(r)}G.shuf++}
+  else if(k==='reverse'){G.dir*=-1}
+  else if(k==='double'){tg.dbl=true;txt+=' on '+tg.name}
+  else if(k==='shield'){p.shield=true}
+  else if(k==='steal'){const s=tg.hand.splice(Math.floor(Math.random()*tg.hand.length),1)[0];p.hand.push(s);priv(p.id,{text:'You stole '+CARDS[s].n+'!'});txt+=' and robs '+tg.name}
+  else if(k==='potato'){txt+=': '+tg.name+' stabs now!'}
+  G.log=txt;say(txt+'! '+pick1(QUIPS.card),'card');
+  if(k==='potato')beginTurn(tg.id);
   bc();
 }
 function handle(m,from){
-  if(!isHost)return;
+  if(!isHost||!m)return;
   const p=G.players.find(x=>x.id===from);
   if(m.t==='hi'){
     if(p)return bc();
-    if(G.phase!=='lobby'||G.players.length>=MAXP){send({t:'no',r:G.phase!=='lobby'?'Game already started.':'The ship is full (10 pirates).'},from);return}
-    const used=G.players.map(x=>x.c);let c=0;while(used.includes(c))c++;
-    G.players.push({id:from,name:String(m.name||'Pirate').slice(0,14),alive:true,pass:1,c});
+    if(G.phase!=='lobby'||G.players.length>=MAXP){const c=conns[from];if(c&&c.open)c.send({t:'no',r:G.phase!=='lobby'?'That game already started.':'The ship is full (10 pirates).'});return}
+    if(G.players.length)say('','join');
+    G.players.push(newPlayer(from,m.name,freeColor(),false));
     return bc();
   }
+  if(m.t==='taunt'){if(!p||Date.now()<(p.tauntAt||0))return;p.tauntAt=Date.now()+1500;say(p.name+': '+pick1(QUIPS.taunt),'taunt');return bc()}
   if(!p||G.phase!=='play'||G.turn!==from||Date.now()<G.lock||!p.alive)return;
-  if(m.t==='stab'&&Number.isInteger(m.i)&&m.i>=0&&m.i<N&&!G.slots[m.i])stab(m.i);
-  else if(m.t==='pass'&&p.pass>0){p.pass--;G.log=p.name+' passes the sword.';next();bc()}
+  if(m.t==='card')playCard(p,m);
+  else if(m.t==='stab'&&Number.isInteger(m.i)&&m.i>=0&&m.i<N&&!G.slots[m.i])stab(m.i);
+  else if(m.t==='pass'&&p.pass>0){p.pass--;G.log=p.name+' passes the sword.';say(pick1(QUIPS.pass),'pass');next();bc()}
+}
+function addBot(){
+  if(!isHost||G.phase!=='lobby'||G.players.length>=MAXP)return;
+  const nm=BOTNAMES.filter(n=>!G.players.some(p=>p.name===n));
+  say('','join');G.players.push(newPlayer('bot-'+(++botN),pick1(nm.length?nm:BOTNAMES),freeColor(),true));bc();
 }
 function startGame(){
-  if(!isHost||G.players.length<2)return toast('Need at least 2 pirates.');
-  G.players.forEach(p=>{p.alive=true;p.pass=1});
-  G.phase='play';G.round=1;G.winner=null;G.evt=null;newBarrel();G.turn=G.players[0].id;G.lock=0;G.log='The pirate is hungry. Take turns stabbing.';bc();
+  if(!isHost)return;
+  if(G.players.length<2)return toast('You need at least 2 pirates (try the + Bot button).');
+  G.players.forEach(p=>{p.alive=true;p.pass=1;p.hand=[];p.shield=false;p.dbl=false;p.played=false;draw(p);draw(p)});
+  G.phase='play';G.round=1;G.winner=null;G.evt=null;G.lock=0;G.dir=1;newBarrel();beginTurn(G.players[0].id);
+  G.log='The pirate is hungry. Play cards, then stab!';say(pick1(QUIPS.start),'start');bc();
 }
-function toLobby(){G.phase='lobby';G.slots=Array(N).fill(0);G.winner=null;G.log='';bc()}
-if(isHost)setInterval(()=>{
-  if(G.phase!=='play'||Date.now()<G.lock||Date.now()<G.deadline)return;
-  const free=G.slots.map((v,i)=>v?-1:i).filter(i=>i>=0);
-  if(free.length)stab(free[Math.floor(Math.random()*free.length)]);
-},1000);
-
-/* ---------- networking ---------- */
-get((m,from)=>{
-  if(m.t==='s'&&!isHost){if(!hostId)hostId=from;if(from===hostId)render(m.G)}
-  else if(m.t==='no'){refused=true;toast(m.r)}
-  else handle(m,from);
-});
-room.onPeerJoin(()=>{if(isHost)bc();else if(name)send({t:'hi',name})});
-room.onPeerLeave(id=>{
-  if(!isHost){if(id===hostId)toast('The host left. Refresh to start a new room.');return}
+function toLobby(){G.phase='lobby';G.slots=Array(N).fill(0);G.winner=null;G.log='';G.evt=null;lastEvt=-1;G.players.forEach(p=>{p.hand=[];p.shield=p.dbl=false});bc()}
+function onLeave(id){
+  delete conns[id];
   const p=G.players.find(x=>x.id===id);if(!p)return;
   if(G.phase==='lobby')G.players=G.players.filter(x=>x!==p);
   else if(p.alive){p.alive=false;G.log=p.name+' abandoned ship.';if(!checkEnd()&&G.turn===id)next()}
   bc();
-});
-setInterval(()=>{if(!isHost&&name&&!refused&&!(G&&G.players.some(p=>p.id===selfId)))send({t:'hi',name})},2000);
-const act=m=>isHost?handle(m,selfId):send(m);
+}
+setInterval(()=>{ // turn timer for humans
+  if(!isHost||!G||G.phase!=='play'||Date.now()<G.lock||Date.now()<G.deadline)return;
+  const f=freeSlots();if(f.length)stab(pick1(f));
+},1000);
+setInterval(()=>{ // bots
+  if(!isHost||!G||G.phase!=='play')return;
+  const p=cur();if(!p||!p.bot||Date.now()<G.lock)return;
+  if(!botDue){botDue=Date.now()+800+Math.random()*1500;return}
+  if(Date.now()<botDue)return;
+  botDue=0;
+  if(Math.random()<.08){handle({t:'taunt'},p.id);botDue=Date.now()+1200;return}
+  if(!p.played&&p.hand.length&&Math.random()<.5){
+    const others=G.players.filter(x=>x.alive&&x.id!==p.id),f=freeSlots();
+    handle({t:'card',id:pick1(p.hand),target:others.length?pick1(others).id:null,slot:f.length?pick1(f):0},p.id);
+    botDue=Date.now()+1000;return;
+  }
+  if(p.pass>0&&Math.random()<.12)return handle({t:'pass'},p.id);
+  const mem=botMem[p.id]||{},f=freeSlots(),safe=f.filter(i=>mem[i]==='s'),ok=f.filter(i=>mem[i]!=='c');
+  const pool=safe.length&&Math.random()<.6?safe:(ok.length?ok:f);
+  if(pool.length)handle({t:'stab',i:pick1(pool)},p.id);
+},400);
+
+/* ---------- networking (PeerJS, host is the hub) ---------- */
+function fail(msg){
+  busy=false;if(peer){try{peer.destroy()}catch{}peer=null}
+  $('err').textContent=msg;$('join').hidden=false;$('create').disabled=$('joinbtn').disabled=false;
+}
+function readName(){name=($('name').value.trim()||'Pirate').slice(0,14);try{localStorage.setItem('cb-name',name)}catch{}}
+function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function enterGame(){busy=false;$('join').hidden=true;$('invite').hidden=solo;$('info').textContent=solo?'Solo practice':'Room '+code+(isHost?' (you are the host)':'');initAudio()}
+
+function createRoom(){
+  if(busy)return;busy=true;readName();$('err').textContent='Opening the room…';$('create').disabled=$('joinbtn').disabled=true;
+  code=genCode();
+  const p=peer=new Peer(PFX+code);
+  p.on('open',id=>{
+    isHost=true;selfId=id;
+    G=newG();
+    handle({t:'hi',name},selfId);enterGame();
+  });
+  p.on('connection',c=>{
+    c.on('open',()=>{conns[c.peer]=c});
+    c.on('data',m=>handle(m,c.peer));
+    c.on('close',()=>onLeave(c.peer));
+    c.on('error',()=>onLeave(c.peer));
+  });
+  p.on('error',e=>{
+    if(e.type==='unavailable-id'){p.destroy();peer=null;busy=false;createRoom()}
+    else if(!isHost)fail('Could not open a room ('+e.type+'). Check your internet and try again.');
+  });
+}
+function joinRoom(){
+  if(busy)return;const c=$('code').value.trim().toUpperCase();
+  if(c.length!==4){$('err').textContent='Enter the 4-letter room code.';return}
+  busy=true;readName();code=c;$('err').textContent='Looking for room '+c+'…';$('create').disabled=$('joinbtn').disabled=true;
+  const p=peer=new Peer();
+  p.on('open',id=>{
+    selfId=id;
+    const conn=hostConn=p.connect(PFX+code,{reliable:true});
+    const to=setTimeout(()=>{if(busy)fail('Could not reach room '+code+'. Check the code, and that the host is still online.')},15000);
+    conn.on('open',()=>{clearTimeout(to);conn.send({t:'hi',name});enterGame()});
+    conn.on('data',m=>{
+      if(m.t==='s')render(m.G);
+      else if(m.t==='no'){fail(m.r)}
+      else if(m.t==='priv')onPriv(m);
+    });
+    conn.on('close',()=>{if(!busy){toast('The host left. Refresh the page to start a new room.');$('msg').textContent='The host left the ship.'}});
+  });
+  p.on('error',e=>{
+    if(e.type==='peer-unavailable')fail('Room '+code+' was not found. Check the code with your host.');
+    else if(busy||!G)fail('Connection problem ('+e.type+'). Try again.');
+  });
+}
+function startSolo(){
+  if(busy)return;readName();solo=isHost=true;selfId='me';code='SOLO';
+  G=newG();
+  handle({t:'hi',name},selfId);addBot();addBot();addBot();enterGame();startGame();
+}
+const act=m=>isHost?handle(m,selfId):(hostConn&&hostConn.open&&hostConn.send(m));
 
 /* ---------- UI ---------- */
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3500)}
 function banner(){
-  const g=G;if(!g){$('msg').textContent='Finding the crew…';return}
+  const g=G;if(!g)return;
   let s;
   if(g.phase==='lobby')s=g.players.length+'/'+MAXP+' pirates aboard. '+(isHost?'Start when everyone has joined.':'Waiting for the host to start.');
   else if(g.phase==='over'){const w=g.players.find(p=>p.id===g.winner);s=w?w.name+' is the last pirate standing!':'Nobody survived.'}
-  else{const t=g.players.find(p=>p.id===g.turn);const left=Math.max(0,Math.ceil((g.deadline-Date.now())/1000));s=(g.turn===selfId?'Your turn: click a slot on the barrel.':(t?t.name:'…')+' is choosing…')+' ('+left+'s)'}
-  $('msg').textContent=s;$('log').textContent=g.phase==='lobby'?'':g.log;
+  else{
+    const t=g.players.find(p=>p.id===g.turn),left=Math.max(0,Math.ceil((g.deadline-Date.now())/1000));
+    s=(g.turn===selfId?'Your turn: play a card (optional), then click a slot.':(t?t.name:'…')+' is choosing…')+' ('+left+'s)';
+    if(g.turn===selfId&&g.left>1)s+=' Stab '+g.left+' times!';
+    if(pending)s='Pick '+(pending.t==='slot'?'a slot on the barrel':'a pirate in the crew list')+' for '+CARDS[pending.id].n+' (tap the card again to cancel)';
+  }
+  $('msg').textContent=s;$('log').textContent=g.phase==='lobby'?(solo?'':'Share the room code '+code+' with your friends.'):g.log;
 }
 setInterval(banner,500);
+function useCard(k){
+  const cd=CARDS[k];
+  if(!cd.t){act({t:'card',id:k});return}
+  pending=pending&&pending.id===k?null:{id:k,t:cd.t};render(G);
+}
+function onPriv(o){
+  if(o.text)toast(o.text);
+  if(o.slot!=null){marks[o.slot]={c:o.cursed,s:o.shuf};toast('Spyglass: slot '+(o.slot+1)+' looks '+(o.cursed?'CURSED!':'safe (for now)'));if(G)syncScene(G)}
+}
+function renderHand(g,me,myTurn){
+  const h=$('hand');h.replaceChildren();
+  if(!me||g.phase!=='play'||!me.alive||!me.hand)return;
+  me.hand.forEach(k=>{
+    const cd=CARDS[k],b=document.createElement('button');b.className='card'+(pending&&pending.id===k?' sel':'');b.style.setProperty('--c',cd.c);
+    const t=document.createElement('b');t.textContent=cd.n;const d=document.createElement('small');d.textContent=cd.d;b.append(t,d);b.title=cd.d;
+    b.disabled=!(myTurn&&!me.played&&Date.now()>=g.lock);b.onclick=()=>useCard(k);h.append(b);
+  });
+}
 function render(g){
   G=g;const me=g.players.find(p=>p.id===selfId);
+  const myTurn=!!(g.phase==='play'&&g.turn===selfId&&me&&me.alive);
+  if(!myTurn||(me&&me.played))pending=null;
   const crew=$('crew');crew.replaceChildren();
   g.players.forEach(p=>{
-    const d=document.createElement('div');d.className='pl'+(p.alive?'':' dead')+(g.turn===p.id&&g.phase==='play'?' turn':'');
+    const d=document.createElement('div');
+    const tg=!!(pending&&pending.t==='player'&&p.alive&&p.id!==selfId&&(pending.id!=='steal'||p.hc>0));
+    d.className='pl'+(p.alive?'':' dead')+(g.turn===p.id&&g.phase==='play'?' turn':'')+(tg?' tgt':'');
     const i=document.createElement('i');i.style.background=COLORS[p.c];
-    const s=document.createElement('span');s.textContent=p.name+(p.id===selfId?' (you)':'');
-    const b=document.createElement('b');b.textContent=g.phase!=='lobby'&&p.alive&&p.pass?'1 pass':'';
-    d.append(i,s,b);crew.append(d);
+    const s=document.createElement('span');s.textContent=p.name+(p.id===selfId?' (you)':'')+(p.bot?' (bot)':'');
+    const b=document.createElement('b');
+    b.textContent=g.phase==='lobby'||!p.alive?'':[p.pass?'1 pass':'',p.shield?'hat':'',p.dbl?'x2':'',p.hc?p.hc+(p.hc>1?' cards':' card'):''].filter(Boolean).join(' · ');
+    d.append(i,s,b);
+    if(tg)d.onclick=()=>{const k=pending.id;pending=null;act({t:'card',id:k,target:p.id});render(G)};
+    crew.append(d);
   });
-  const myTurn=g.phase==='play'&&g.turn===selfId&&me&&me.alive;
   $('pass').hidden=!(myTurn&&me.pass>0);
   $('start').hidden=!(isHost&&g.phase==='lobby');
   $('again').hidden=!(isHost&&g.phase==='over');
-  if(g.phase!=='lobby')$('info').textContent='Room '+code+' · Round '+g.round+' · '+g.traps+' hidden trap'+(g.traps>1?'s':'');
-  syncScene(g);banner();
+  $('again').textContent=solo?'Play again':'Back to lobby';
+  $('addbot').hidden=!(isHost&&g.phase==='lobby'&&g.players.length<MAXP);
+  $('map').hidden=!(isHost&&g.phase!=='play');$('map').textContent='Map: '+(g.map==='harbor'?'Harbor':'Tavern');
+  $('taunt').hidden=!me;
+  $('info').textContent=(solo?'Solo practice':'Room '+code+(isHost?' (host)':''))+(g.phase!=='lobby'?' · Round '+g.round+' · '+g.traps+' hidden trap'+(g.traps>1?'s':''):'');
+  renderHand(g,me,myTurn);
+  syncScene(g);reactions(g);banner();
 }
 $('pass').onclick=()=>act({t:'pass'});
 $('start').onclick=startGame;
-$('again').onclick=toLobby;
+$('again').onclick=()=>{toLobby();if(solo)startGame()};
+$('addbot').onclick=addBot;
+$('taunt').onclick=()=>act({t:'taunt'});
+$('solo').onclick=startSolo;
+$('map').onclick=()=>{G.map=G.map==='harbor'?'tavern':'harbor';bc()};
+$('mute').textContent='Sound: '+(muted?'off':'on');
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('cb-mute',muted?'1':'0')}catch{}$('mute').textContent='Sound: '+(muted?'off':'on');initAudio()};
+addEventListener('pointerdown',initAudio);
+$('create').onclick=createRoom;
+$('joinbtn').onclick=joinRoom;
 $('invite').onclick=async()=>{const u=location.origin+location.pathname+'#room='+code;try{await navigator.clipboard.writeText(u);toast('Invite link copied. Send it to your friends.')}catch{prompt('Copy this link:',u)}};
-function enter(){
-  name=($('name').value.trim()||'Pirate').slice(0,14);try{localStorage.setItem('cb-name',name)}catch{}
-  $('join').hidden=true;ac.resume&&ac.resume();
-  if(isHost)handle({t:'hi',name},selfId);else send({t:'hi',name});
-}
+$('name').onkeydown=e=>{if(e.key==='Enter')createRoom()};
+$('code').onkeydown=e=>{if(e.key==='Enter')joinRoom()};
 try{$('name').value=localStorage.getItem('cb-name')||''}catch{}
-$('go').onclick=enter;$('name').onkeydown=e=>{if(e.key==='Enter')enter()};
+{const m=/room=([A-Za-z]{4})/.exec(location.hash);if(m){$('code').value=m[1].toUpperCase();$('create').hidden=true;$('solo').hidden=true;$('joinbtn').classList.remove('alt');(document.querySelector('#join .or')).hidden=true}}
 
 /* ---------- audio ---------- */
-const ac=new (window.AudioContext||window.webkitAudioContext)();
-function snd(f0,f1,d,type='square',v=.12){try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}}
+// Put sound files in the sounds/ folder (see sounds/README.md). Recognised names:
+// stab, boom, pass, taunt, turn, start, win, join.  Variants are picked at random:
+// stab.mp3, stab2.mp3, stab_funny.ogg ...   Missing sounds fall back to built-in synth sounds.
+const SFX_NAMES=['stab','boom','pass','taunt','turn','start','win','join','card'];
+let ac=null;const sfxBufs={};
+try{muted=localStorage.getItem('cb-mute')==='1'}catch{}
+function initAudio(){try{if(!ac){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;ac=new (window.AudioContext||window.webkitAudioContext)();loadSounds()}ac.resume()}catch{}}
+async function loadSounds(){
+  let files=[];
+  const gh=/^([^.]+)\.github\.io$/.exec(location.hostname),repo=location.pathname.split('/')[1];
+  if(gh&&repo){try{const r=await fetch('https://api.github.com/repos/'+gh[1]+'/'+repo+'/contents/sounds');if(r.ok)files=(await r.json()).map(f=>f.name)}catch{}}
+  if(!files.length){try{const r=await fetch('sounds/manifest.json');if(r.ok)files=await r.json()}catch{}}
+  const re=new RegExp('^('+SFX_NAMES.join('|')+')(?![a-z])[^/]*\\.(mp3|ogg|wav|m4a|webm)$','i');
+  for(const f of files){
+    const m=re.exec(f);if(!m)continue;
+    try{
+      const ab=await (await fetch('sounds/'+encodeURIComponent(f))).arrayBuffer();
+      const buf=await new Promise((res,rej)=>ac.decodeAudioData(ab,res,rej));
+      (sfxBufs[m[1].toLowerCase()]=sfxBufs[m[1].toLowerCase()]||[]).push(buf);
+    }catch{}
+  }
+}
+function tone(f0,f1,d,type='square',v=.12,at=0){try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
+function noise(d,v=.3,at=0){try{const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+at)}catch{}}
+const SYN={
+  stab(){tone(260,70,.12);tone(900,300,.08,'triangle',.06)},
+  boom(){noise(.7,.5);tone(220,40,.8,'sawtooth',.2);[392,370,349,330].forEach((f,i)=>tone(f,f*.97,.3,'sawtooth',.08,.9+i*.32))}, // ends in a sad trombone
+  pass(){tone(300,1100,.35,'sine',.15)},
+  taunt(){tone(180,90,.25,'sawtooth',.14);tone(150,70,.3,'sawtooth',.12,.2)},
+  turn(){tone(880,880,.12,'sine',.12);tone(1320,1320,.2,'sine',.1,.12)},
+  start(){[262,330,392,523].forEach((f,i)=>tone(f,f,.18,'square',.08,i*.14))},
+  win(){[392,523,659,784,1046].forEach((f,i)=>tone(f,f,.25,'triangle',.14,i*.13))},
+  join(){tone(500,900,.1,'sine',.1)},
+  card(){noise(.12,.25);tone(500,900,.1,'triangle',.08,.05)}
+};
+function play(n){
+  if(muted||!ac||!n)return;
+  const b=sfxBufs[n];
+  if(b&&b.length){try{const s=ac.createBufferSource();s.buffer=pick1(b);s.connect(ac.destination);s.start()}catch{}return}
+  if(SYN[n])SYN[n]();
+}
 
-/* ---------- 3D scene ---------- */
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+/* ---------- 3D scene (models in models/*.glb; simple fallbacks if a file is missing) ---------- */
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 document.body.prepend(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color(0x0f2a2e);S.fog=new THREE.Fog(0x0f2a2e,12,28);
-const cam=new THREE.PerspectiveCamera(50,1,.1,60);
-S.add(new THREE.HemisphereLight(0x9fd3d8,0x3a2410,.9));
-const lamp=new THREE.PointLight(0xf2b134,110,22,2);lamp.position.set(0,6.5,0);lamp.castShadow=true;S.add(lamp);
-const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.8,...o});
+const S=new THREE.Scene();S.background=new THREE.Color(0x16100c);
+const cam=new THREE.PerspectiveCamera(50,1,.05,150);
+const hemi=new THREE.HemisphereLight(0xfff0d8,0x4a3020,.85);
+const sun=new THREE.DirectionalLight(0xfff2dd,.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;
+{const c=sun.shadow.camera;c.left=c.bottom=-3.5;c.right=c.top=3.5;c.near=.5;c.far=25;c.updateProjectionMatrix()}
+const lamp=new THREE.PointLight(0xffb85a,.8,9,1.6);
+S.add(hemi,sun,sun.target,lamp);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
 function mk(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o}
+function tex(draw,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;return t}
+const plank=tex(x=>{for(let i=0;i<8;i++){x.fillStyle='hsl(28,'+(38+i%3*6)+'%,'+(24+i%2*5)+'%)';x.fillRect(0,i*32,256,32);x.fillStyle='#0006';x.fillRect(0,i*32,256,2)}},3,3);
+const gl=new THREE.GLTFLoader();
+const ld=n=>new Promise(res=>gl.load('models/'+n+'.glb',g=>res(g),undefined,()=>res(null)));
 
-S.add(mk(new THREE.CylinderGeometry(10,10,.3,48),mat(0x4a2f1a),0,-.15,0));
-for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.3,r=6.5+(i%3);const s=.8+(i%4)*.25;S.add(mk(new THREE.BoxGeometry(s,s,s),mat(i%2?0x6b4426:0x57381d),Math.sin(a)*r,s/2,Math.cos(a)*r)).rotation.y=a}
-for(let i=0;i<4;i++){const a=i*1.7+1,r=8;S.add(mk(new THREE.CylinderGeometry(.5,.5,1,16),mat(0x7a4a26),Math.sin(a)*r,.5,Math.cos(a)*r))}
-S.add(mk(new THREE.SphereGeometry(.25,16,16),mat(0xffd27a,{emissive:0xf2b134,emissiveIntensity:2}),0,6.5,0).clone());
-const chain=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,6),mat(0x222222));chain.position.set(0,9.7,0);S.add(chain);
-
-const rr=y=>.95+.17*Math.sin(Math.PI*y/2);
-const prof=[];for(let y=0;y<=2.001;y+=.1)prof.push(new THREE.Vector2(rr(y),y));
-const barrel=new THREE.Mesh(new THREE.LatheGeometry(prof,40),mat(0x7a4a26,{side:THREE.DoubleSide}));barrel.castShadow=barrel.receiveShadow=true;S.add(barrel);
-const cap=mk(new THREE.CircleGeometry(.95,40),mat(0x5e3a1c),0,2,0);cap.rotation.x=-Math.PI/2;S.add(cap);
-[.2,.9,1.7].forEach(y=>{const h=mk(new THREE.TorusGeometry(rr(y)+.02,.05,8,48),mat(0x3a3a3a,{metalness:.6,roughness:.4}),0,y,0);h.rotation.x=Math.PI/2;S.add(h)});
-
-const slotMeshes=[],swords=[];
-for(let i=0;i<N;i++){
-  const row=i<10?0:1,y=row?1.3:.55,a=((i%10)+row*.5)/10*Math.PI*2,r=rr(y)+.01;
-  const sm=mk(new THREE.BoxGeometry(.5,.2,.14),mat(0x0a0502,{emissive:0x3b1f0c}),Math.sin(a)*r,y,Math.cos(a)*r);
-  sm.rotation.y=a;sm.userData.i=i;S.add(sm);slotMeshes.push(sm);
-  const g=new THREE.Group();g.position.copy(sm.position);g.rotation.y=a;g.visible=false;
-  const hilt=mat(0xffffff);
-  g.add(mk(new THREE.BoxGeometry(.07,.12,1.3),mat(0xc9d1d6,{metalness:.8,roughness:.3}),0,0,.55),
-         mk(new THREE.BoxGeometry(.45,.08,.1),mat(0xd9a520,{metalness:.7,roughness:.3}),0,0,1.2),
-         mk(new THREE.BoxGeometry(.1,.1,.4),hilt,0,0,1.45),mk(new THREE.SphereGeometry(.09),hilt,0,0,1.68));
-  g.userData.hilt=hilt;S.add(g);swords.push(g);
+/* maps */
+const MAPS={
+ tavern:{pos:[.84,-.71,.07],k:.55,bg:0x16100c,fog:null,hemi:.85,sun:.85,lamp:.9,dist:4.2},
+ harbor:{pos:[0,0,0],k:.8,bg:0x9fd0e6,fog:[30,85],hemi:1.0,sun:1.25,lamp:0,dist:6.8}
+};
+const stage=new THREE.Group();S.add(stage);
+const envs={tavern:new THREE.Group(),harbor:new THREE.Group()},ready={},started={};
+S.add(envs.tavern,envs.harbor);
+const fbEnv=new THREE.Group();S.add(fbEnv);fbEnv.add(mk(new THREE.CylinderGeometry(9,9,.3,48),mat(0xffffff,{map:plank}),0,-.15,0));
+const camTarget=new THREE.Vector3();let curMap=null,baseDist=5,zoom=1;
+function envVis(){envs.tavern.visible=curMap==='tavern'&&!!ready.tavern;envs.harbor.visible=curMap==='harbor'&&!!ready.harbor;fbEnv.visible=!ready[curMap]}
+function loadEnv(m){
+  if(started[m])return;started[m]=1;
+  if(m==='tavern')ld('tavern').then(g=>{if(g){g.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=false}});envs.tavern.add(g.scene)}ready.tavern=!!g;envVis()});
+  else{
+    const sea=mk(new THREE.CircleGeometry(90,48),mat(0x2b86a8,{roughness:.35,metalness:.15}),0,-.55,0);sea.rotation.x=-Math.PI/2;sea.castShadow=false;
+    const dock=mk(new THREE.BoxGeometry(9,.5,9),mat(0xffffff,{map:plank}),0,-.25,0);dock.castShadow=false;
+    envs.harbor.add(sea,dock);
+    for(const[x,z]of[[-4.2,-4.2],[4.2,-4.2],[-4.2,4.2],[4.2,4.2]])envs.harbor.add(mk(new THREE.CylinderGeometry(.22,.22,1.6),mat(0x4a2f1a),x,-.4,z));
+    ld('ship').then(g=>{if(g){const o=g.scene;o.scale.setScalar(.8);o.position.set(1.44,-.55,-10);o.rotation.y=.12;o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=true}});envs.harbor.add(o)}ready.harbor=true;envVis()});
+  }
+}
+function setMap(m){
+  if(!MAPS[m]||m===curMap)return;curMap=m;const M=MAPS[m];
+  stage.position.set(...M.pos);stage.scale.setScalar(M.k);stage.updateMatrixWorld(true);
+  S.background.set(M.bg);S.fog=M.fog?new THREE.Fog(M.bg,M.fog[0],M.fog[1]):null;
+  hemi.intensity=M.hemi;sun.intensity=M.sun;lamp.intensity=M.lamp;
+  sun.position.copy(stage.position).add(new THREE.Vector3(2.5,5,2));sun.target.position.copy(stage.position);
+  lamp.position.copy(stage.position).add(new THREE.Vector3(0,2.4,0));
+  fbEnv.position.copy(stage.position);
+  camTarget.copy(stage.position).add(new THREE.Vector3(0,1.3*M.k,0));baseDist=M.dist;
+  loadEnv(m);envVis();
 }
 
-const pirate=new THREE.Group();pirate.position.set(0,2,0);S.add(pirate);
-function buildPirate(){
-  const skin=mat(0xf0c090),blk=mat(0x15110e),wht=mat(0xffffff);
-  pirate.add(mk(new THREE.CylinderGeometry(.42,.5,.7,20),mat(0xb33a2a),0,.35,0),
-    mk(new THREE.CylinderGeometry(.51,.51,.1,20),blk,0,.3,0),
-    mk(new THREE.SphereGeometry(.38,24,20),skin,0,1.05,0),
-    mk(new THREE.SphereGeometry(.3,16,12),mat(0x2a1a10),0,.82,.2).clone(),
-    mk(new THREE.CylinderGeometry(.55,.55,.06,24),blk,0,1.33,0),
-    mk(new THREE.CylinderGeometry(.3,.4,.28,24),blk,0,1.5,0),
-    mk(new THREE.SphereGeometry(.09),wht,-.14,1.1,.32),mk(new THREE.SphereGeometry(.09),wht,.14,1.1,.32),
-    mk(new THREE.SphereGeometry(.04),blk,-.14,1.1,.4),mk(new THREE.BoxGeometry(.22,.14,.05),blk,.14,1.12,.37),
-    mk(new THREE.SphereGeometry(.12),skin,-.62,.75,0),mk(new THREE.SphereGeometry(.12),skin,.62,.75,0),
-    mk(new THREE.BoxGeometry(.14,.14,.04),wht,0,1.52,.4));
+/* stage: barrel, slots, swords, pirate */
+const slotHit=[],slotMeshes=[],swords=[],tints=[];
+const pirate=new THREE.Group();stage.add(pirate);let pirY=1.5,mixer=null,acts={},curA=null;
+function tint(i,hex){const c=new THREE.Color(hex);tints[i].forEach(t=>{t.m.color.copy(c);if(t.d)t.m.color.multiplyScalar(.6)})}
+function addSword(g,sg){
+  const ts=[];
+  if(sg){
+    const b=new THREE.Box3().setFromObject(sg.scene),tip=b.max.y,s=.6,piv=new THREE.Group(),o=sg.scene.clone(true);
+    o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.material=m.material.clone();const nm=m.material.name||'';if(/wood/i.test(nm))ts.push({m:m.material,d:/dark/i.test(nm)})}});
+    piv.add(o);piv.scale.setScalar(s);piv.rotation.x=-Math.PI/2;piv.position.z=tip*s-.2;g.add(piv);
+  }else{
+    const hm=mat(0xffffff);ts.push({m:hm,d:false});
+    g.add(mk(new THREE.BoxGeometry(.07,.12,1.3),mat(0xc9d1d6,{metalness:.8,roughness:.3}),0,0,.45),mk(new THREE.BoxGeometry(.45,.08,.1),mat(0xd9a520),0,0,1.1),mk(new THREE.BoxGeometry(.1,.1,.4),hm,0,0,1.35));
+  }
+  return ts;
 }
-buildPirate();
-// Optional: drop a pirate.glb next to index.html to replace the built-in pirate.
-new GLTFLoader().load('pirate.glb',gl=>{pirate.clear();gl.scene.traverse(o=>{o.castShadow=true});pirate.add(gl.scene)},undefined,()=>{});
+function setupAnims(root,clips){
+  mixer=new THREE.AnimationMixer(root);
+  ['Idle','HitReact','Death','No','Punch','Wave','Duck','Jump','Yes'].forEach(n=>{const c=clips.find(c=>c.name.includes('|'+n+'|'));if(c)acts[n]=mixer.clipAction(c)});
+  mixer.addEventListener('finished',()=>anim('Idle',true));anim('Idle',true);
+}
+function anim(n,loop){
+  const a=acts[n];if(!a||(fly&&n!=='Jump'))return;
+  a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=true;a.play();
+  if(curA&&curA!==a)curA.crossFadeTo(a,.15,false);curA=a;
+}
+function buildStage(bg,sg,pg){
+  const bw=new THREE.Group();
+  if(bg){const o=bg.scene,b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),k=2/sz.y;
+    o.scale.setScalar(k);o.position.set(-c.x*k,-b.min.y*k,-c.z*k);o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});bw.add(o)}
+  else{const pr=[];for(let y=0;y<=2.001;y+=.1)pr.push(new THREE.Vector2(.95+.17*Math.sin(Math.PI*y/2),y));bw.add(mk(new THREE.LatheGeometry(pr,40),mat(0x7a4a26,{side:THREE.DoubleSide})))}
+  stage.add(bw);stage.updateMatrixWorld(true);
+  for(let i=0;i<N;i++){
+    const row=i<10?0:1,y=row?1.3:.55,a=((i%10)+row*.5)/10*Math.PI*2;
+    const o=stage.localToWorld(new THREE.Vector3(Math.sin(a)*3,y,Math.cos(a)*3)),t=stage.localToWorld(new THREE.Vector3(0,y,0));
+    const h=new THREE.Raycaster(o,t.sub(o).normalize()).intersectObject(bw,true)[0];
+    const lp=h?stage.worldToLocal(h.point.clone()):new THREE.Vector3(Math.sin(a)*.95,y,Math.cos(a)*.95),r=Math.hypot(lp.x,lp.z)+.012;
+    const sm=mk(new THREE.BoxGeometry(.52,.24,.05),mat(0xd9c79a,{roughness:.6}),Math.sin(a)*r,y,Math.cos(a)*r);sm.rotation.y=a;sm.userData.i=i;sm.castShadow=false;
+    const hole=mk(new THREE.BoxGeometry(.4,.13,.06),mat(0x0a0502),0,0,.006);hole.userData.i=i;hole.castShadow=false;sm.add(hole);
+    stage.add(sm);slotMeshes.push(sm);slotHit.push(sm,hole);
+    const g=new THREE.Group();g.position.copy(sm.position);g.rotation.y=a;g.visible=false;tints.push(addSword(g,sg));stage.add(g);swords.push(g);
+  }
+  if(pg){const o=pg.scene;o.scale.setScalar(.6);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});pirate.add(o);setupAnims(o,pg.animations)}
+  else{
+    pirY=2;const skin=mat(0xf0c090),blk=mat(0x15110e);
+    pirate.add(mk(new THREE.CylinderGeometry(.42,.5,.7,20),mat(0xb33a2a),0,.35,0),mk(new THREE.SphereGeometry(.38,24,20),skin,0,1.05,0),mk(new THREE.CylinderGeometry(.55,.55,.06,24),blk,0,1.33,0),mk(new THREE.CylinderGeometry(.3,.4,.28,24),blk,0,1.5,0),mk(new THREE.SphereGeometry(.07),blk,-.14,1.1,.34),mk(new THREE.SphereGeometry(.07),blk,.14,1.1,.34));
+  }
+  pirate.position.set(0,pirY,0);
+  if(G)syncScene(G);
+}
+setMap('tavern');
+Promise.all([ld('barrel'),ld('sword'),ld('pirate')]).then(r=>buildStage(r[0],r[1],r[2]));
 
-let fly=false,flyT=0;const vel=new THREE.Vector3();
-function launch(){fly=true;flyT=0;vel.set((Math.random()-.5)*4,9,(Math.random()-.5)*4);snd(500,60,.6,'sawtooth',.2);snd(160,40,.5,'square',.2)}
+/* effects */
+let fly=false,flyT=0,shake=0;const vel=new THREE.Vector3();
+const bits=[];for(let i=0;i<28;i++){const m=mk(new THREE.BoxGeometry(.14,.14,.05),mat(0xffffff,{emissive:0x333333}));m.visible=false;m.castShadow=false;stage.add(m);bits.push({m,v:new THREE.Vector3(),t:0})}
+const CONF=['#f2b134','#e6453a','#43c463','#3a86e6','#ff7ab8','#ffffff'];
+function boomFx(){
+  shake=.6;
+  bits.forEach(b=>{b.m.visible=true;b.m.position.set(0,pirY+.6,0);b.m.material.color.set(pick1(CONF));b.v.set((Math.random()-.5)*8,4+Math.random()*6,(Math.random()-.5)*8);b.t=0});
+  const e=$('boomtxt');e.textContent=pick1(['AAARRR!','BOOM!','OOPSIE!','YEET!']);e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
+}
+function launch(){fly=true;flyT=0;vel.set((Math.random()-.5)*4,9,(Math.random()-.5)*4);boomFx();anim('Jump',true)}
 function syncScene(g){
+  setMap(g.map||'tavern');
+  if(!swords.length)return;
+  if(g.round!==marksRound){marks={};marksRound=g.round}
   let c=0;
   for(let i=0;i<N;i++){
-    const v=g.slots[i];swords[i].visible=v>0;if(v>0){swords[i].userData.hilt.color.set(COLORS[v-1]);c++}
-    slotMeshes[i].material.emissive.set(v<0?0xc4412b:0x3b1f0c);
+    const v=g.slots[i],mk_=marks[i];swords[i].visible=v>0;if(v>0){tint(i,COLORS[v-1]);c++}
+    slotMeshes[i].material.color.set(v<0?0xff5a2a:mk_?(mk_.s<g.shuf?0x777777:mk_.c?0xb0102a:0x2f9e4f):0xd9c79a);
   }
-  if(c>prevCount)snd(220,80,.12);
   prevCount=c;
-  if(g.evt&&g.evt.n>lastEvt){const first=lastEvt===0&&G&&g.players.length&&false;lastEvt=g.evt.n;launch();const v=g.players.find(p=>p.id===g.evt.id);if(v)toast(v.name+' woke the pirate! ARRR!')}
+  const en=g.evt?g.evt.n:0;
+  if(lastEvt<0){lastEvt=en}                       // first state we see: don't replay old events
+  else if(en>lastEvt){lastEvt=en;launch();const v=g.players.find(p=>p.id===g.evt.id);if(v)toast(g.evt.hat?v.name+"'s Lucky Hat saved the day!":v.name+' woke the pirate! ARRR!')}
+}
+let bt;function bubble(t){const e=$('bubble');e.textContent=t;e.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>e.classList.remove('on'),3200)}
+const AN={stab:'HitReact',pass:'No',taunt:'Punch',card:'Yes',start:'Wave',win:'Wave'};
+function reactions(g){
+  if(firstRender){lastSay=g.say?g.say.n:0;firstRender=false;prevTurn=g.turn;prevPhase=g.phase;return}
+  if(g.say&&g.say.n>lastSay){lastSay=g.say.n;if(g.say.text)bubble(g.say.text);play(g.say.sfx);if(AN[g.say.sfx])anim(AN[g.say.sfx])}
+  if(g.phase==='play'&&g.turn===selfId&&prevTurn!==selfId)setTimeout(()=>play('turn'),g.say&&g.say.sfx==='boom'?2600:250);
+  if(g.phase==='over'&&prevPhase==='play'){const w=g.players.find(p=>p.id===g.winner);setTimeout(()=>{bubble(w?w.name+" wins! The rest o' ye smell like bilge water!":'Everyone lost. Even the barrel is embarrassed.');play('win');anim('Wave')},2400)}
+  prevTurn=g.turn;prevPhase=g.phase;
 }
 
 /* ---------- camera + picking ---------- */
-let th=.6,ph=1.05,dist=9,drag=false,moved=0,lx=0,ly=0;
+let th=.6,ph=1.05,drag=false,moved=0,lx=0,ly=0;
 const cv=R.domElement;
-cv.addEventListener('pointerdown',e=>{drag=true;moved=0;lx=e.clientX;ly=e.clientY;ac.resume&&ac.resume()});
+cv.addEventListener('pointerdown',e=>{drag=true;moved=0;lx=e.clientX;ly=e.clientY;initAudio()});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.006;ph=Math.min(1.45,Math.max(.3,ph-dy*.005))});
-addEventListener('pointerup',e=>{if(!drag)return;drag=false;if(moved<6&&e.target===cv)pick(e)});
-cv.addEventListener('wheel',e=>{dist=Math.min(14,Math.max(5,dist+e.deltaY*.005))},{passive:true});
+addEventListener('pointerup',e=>{if(!drag)return;drag=false;if(moved<8&&e.target===cv)pick(e.clientX,e.clientY)});
+cv.addEventListener('wheel',e=>{zoom=Math.min(1.6,Math.max(.6,zoom+e.deltaY*.001))},{passive:true});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-function pick(e){
-  if(!G||G.phase!=='play'||G.turn!==selfId||Date.now()<G.lock)return;
-  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
-  const h=ray.intersectObjects(slotMeshes)[0];if(!h)return;
-  const i=h.object.userData.i;if(G.slots[i])return;act({t:'stab',i});
+function pick(x,y){
+  if(!G||G.phase!=='play'||G.turn!==selfId||Date.now()<G.lock||!slotHit.length)return;
+  ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+  const h=ray.intersectObjects(slotHit)[0];if(!h)return;
+  const i=h.object.userData.i;if(G.slots[i])return;
+  if(pending&&pending.t==='slot'){const k=pending.id;pending=null;act({t:'card',id:k,slot:i});return}
+  if(pending)return;
+  act({t:'stab',i});
 }
-function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.1,innerWidth,innerHeight);cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
 let last=performance.now();
 R.setAnimationLoop(now=>{
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!drag)th+=dt*.08;
-  cam.position.set(Math.sin(ph)*Math.sin(th)*dist,1.3+Math.cos(ph)*dist,Math.sin(ph)*Math.cos(th)*dist);cam.lookAt(0,1.3,0);
+  const d=baseDist*zoom;
+  cam.position.set(camTarget.x+Math.sin(ph)*Math.sin(th)*d,camTarget.y+Math.cos(ph)*d,camTarget.z+Math.sin(ph)*Math.cos(th)*d);
+  if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.3;cam.position.y+=(Math.random()-.5)*shake*.3;shake=Math.max(0,shake-dt*1.2)}
+  cam.lookAt(camTarget);
+  if(mixer)mixer.update(dt);
+  for(const b of bits){if(!b.m.visible)continue;b.t+=dt;b.m.position.addScaledVector(b.v,dt);b.v.y-=14*dt;b.m.rotation.x+=8*dt;b.m.rotation.y+=6*dt;if(b.t>2.2)b.m.visible=false}
   if(fly){
     pirate.position.addScaledVector(vel,dt);vel.y-=16*dt;pirate.rotation.x+=9*dt;pirate.rotation.z+=6*dt;flyT+=dt;
-    if(flyT>1.8){fly=false;pirate.position.set(0,2,0);pirate.rotation.set(0,0,0);pirate.scale.setScalar(.01)}
+    if(flyT>1.8){fly=false;pirate.position.set(0,pirY,0);pirate.rotation.set(0,th,0);pirate.scale.setScalar(.01);anim('Duck')}
   }else{
-    const amp=prevCount/N*.06;pirate.position.x=Math.sin(now*.05)*amp;
+    pirate.position.x=Math.sin(now*.05)*prevCount/N*.06;pirate.rotation.set(0,th,Math.sin(now*.03)*prevCount/N*.12);
     pirate.scale.setScalar(THREE.MathUtils.lerp(pirate.scale.x,1,.12));
   }
   R.render(S,cam);
 });
+if(/solo/.test(location.hash)){startSolo();if(/harbor/.test(location.hash)){G.map='harbor';bc()}}
+// test hook (harmless in production)
+window.__cb={get G(){return G},get selfId(){return selfId},sfx(){const o={};for(const k in sfxBufs)o[k]=sfxBufs[k].length;return o},get ready(){return{r:ready,sw:swords.length,anim:Object.keys(acts)}},
+  slotXY(i){const v=new THREE.Vector3();slotMeshes[i].getWorldPosition(v);v.project(cam);return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight}}};
 </script>
 </body>
 </html>
